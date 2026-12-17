@@ -23,22 +23,46 @@ BarWidget {
   readonly property var toplevel: ToplevelManager.activeToplevel
   readonly property string appId: toplevel ? Model.plainText(toplevel.appId) : ""
   readonly property string rawTitle: toplevel ? Model.plainText(toplevel.title) : ""
+  readonly property bool isWebApp: Model.webAppKey(appId) !== null
+  // Web app windows are matched to their launcher by host first: a fuzzy
+  // lookup on "brave-chatgpt.com__-Default" finds nothing, or the browser.
   readonly property var desktopEntry: {
-    var revision = DesktopEntries.applications.values.length
-    return appId ? DesktopEntries.heuristicLookup(appId) : null
+    if (!appId) return null
+    var values = DesktopEntries.applications.values
+    if (isWebApp) {
+      var list = []
+      for (var i = 0; i < values.length; i++)
+        list.push({ startupClass: values[i].startupClass, exec: values[i].execString })
+      var index = Model.webAppEntryIndex(appId, list)
+      if (index >= 0) return values[index]
+    }
+    return DesktopEntries.heuristicLookup(appId)
   }
   readonly property string appName: Model.prettyAppName(appId, desktopEntry ? desktopEntry.name : "")
   readonly property string title: {
     var t = showAppName ? Model.trimAppSuffix(rawTitle, appName) : rawTitle
     return t || appName
   }
-  readonly property string iconSource: {
+  // Icon URLs in the order to try them: the icon files in the XDG icon
+  // folders first, then the themed lookup. Qt caches the icon theme when the
+  // shell starts, so an icon installed later (a new web app's favicon) is
+  // missing from it, and image://icon/ draws a placeholder rather than
+  // failing. A missing file does fail, and the image steps to the next one.
+  readonly property var iconCandidates: {
     var name = desktopEntry && desktopEntry.icon ? String(desktopEntry.icon) : appId
-    if (!name) return ""
-    if (name.indexOf("/") === 0) return "file://" + name
-    return Quickshell.iconPath(name, true)
+    if (!name) return []
+    if (name.indexOf("/") === 0) return ["file://" + name]
+    var home = Quickshell.env("HOME") || ""
+    var dataHome = Quickshell.env("XDG_DATA_HOME") || (home ? home + "/.local/share" : "")
+    var out = Model.iconFileCandidates(name, dataHome, home)
+    var themed = Quickshell.iconPath(name, true)
+    if (themed) out.push(themed)
+    return out
   }
-  readonly property string fallbackGlyph: String.fromCodePoint(0xF08C6) // md-application
+  property int iconIndex: 0
+  onIconCandidatesChanged: iconIndex = 0
+  readonly property string iconSource: iconIndex < iconCandidates.length ? iconCandidates[iconIndex] : ""
+  readonly property string fallbackGlyph: String.fromCodePoint(isWebApp ? 0xF059F : 0xF08C6) // md-web : md-application
   readonly property bool hasWindow: !!toplevel && (title !== "" || appName !== "")
 
   // --- Bar state -----------------------------------------------------------
@@ -133,6 +157,7 @@ BarWidget {
           sourceSize.width: Math.round(root.iconPx * 2)
           sourceSize.height: Math.round(root.iconPx * 2)
           visible: status === Image.Ready
+          onStatusChanged: if (status === Image.Error && root.iconIndex < root.iconCandidates.length) root.iconIndex++
         }
         Text {
           anchors.centerIn: parent
