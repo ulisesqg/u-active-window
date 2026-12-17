@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.ulisesqg.u-active-window",
+  "name": "U Active Window",
+  "version": "1.0.0",
+  "author": "ulisesqg",
+  "license": "MIT",
+  "description": "A prettier active-window title for the Omarchy bar: app icon, app name and window title in a soft theme-aware pill, with a details card.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "ActiveWindowPlus.qml" },
+  "barWidget": {
+    "displayName": "U Active Window",
+    "description": "App icon, app name and title of the focused window in a theme-aware pill. Left click opens details, middle click closes the window.",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "left",
+    "defaults": {
+      "maxWidth": 320,
+      "showIcon": true,
+      "showAppName": true,
+      "pill": true
+    },
+    "schema": [
+      { "key": "maxWidth", "type": "integer", "label": "Maximum width (px)", "min": 80, "max": 900, "step": 10, "defaultValue": 320, "description": "Longer titles are elided." },
+      { "key": "showIcon", "type": "boolean", "label": "Show app icon", "defaultValue": true },
+      { "key": "showAppName", "type": "boolean", "label": "Show app name", "defaultValue": true, "description": "Shows the app name in the accent color before the title, and drops a duplicated \" - App\" suffix from the title." },
+      { "key": "pill", "type": "boolean", "label": "Pill background", "defaultValue": true, "description": "Draws a soft rounded background behind the widget." }
+    ]
+  }
+}

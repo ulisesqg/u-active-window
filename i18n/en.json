@@ -1,0 +1,6 @@
+{
+  "popup.app": "Application",
+  "popup.title": "Window title",
+  "popup.id": "App ID",
+  "popup.hint": "Middle click the widget to close this window"
+}

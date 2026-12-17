@@ -1,0 +1,6 @@
+{
+  "popup.app": "Aplicación",
+  "popup.title": "Título de la ventana",
+  "popup.id": "ID de la app",
+  "popup.hint": "Clic central en el widget para cerrar esta ventana"
+}
